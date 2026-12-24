@@ -1,0 +1,9 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Аквариум</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#032830"><link rel="manifest" href="lagoon.webmanifest">
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui;color:white;background:#04313c}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;background:url(garden.png) center/cover}details{position:fixed;left:14px;top:calc(env(safe-area-inset-top) + 12px);width:min(360px,100% - 28px);max-height:85dvh;overflow:auto;border-radius:21px}details[open]{background:#03232cf2;padding:12px 16px}summary,button,a{font:inherit;font-weight:600;cursor:pointer;border:none;border-radius:24px;color:white;background:#03232ccc;padding:11px 16px;display:inline-block;text-decoration:none}summary{list-style:none}summary::-webkit-details-marker{display:none}details[open] summary{padding:0;background:none;color:#a4eded}button,a{display:block;background:#a2f1df;color:#00242e;text-align:center;width:100%;margin:10px 0}button:disabled{opacity:.55}label{display:flex;align-items:center;gap:12px}input{min-width:0;flex:1;accent-color:#a2f1df}p{margin:12px 0}#info{color:#a4eded}
+</style><canvas aria-label="Проведи пальцем по воде"></canvas><details open><summary>Аквариум ☰</summary>
+<p>В Safari нажми «Поделиться» → «На экран „Домой“» → «Добавить». Если есть переключатель «Открывать как веб‑приложение», включи его.</p>
+<button id="tilt">Включить наклон</button><label>Уровень воды<input type="range" id="level" min="20" max="94" value="75"></label>
+<button id="save" disabled>Скачать обои PNG</button><p id="info">Нажми «Аквариум», чтобы скрыть меню. Веди пальцем по экрану, чтобы поднять волну. Движение работает внутри приложения. Обои PNG сохраняются без движения.</p></details>
+<script src="lagoon.js"></script></html>
