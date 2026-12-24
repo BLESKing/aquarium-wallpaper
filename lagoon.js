@@ -4,17 +4,44 @@ id=x=>document.getElementById(x),bg=new Image(),fish=new Image(),{sin,cos,PI,abs
 bg.src='garden.png';fish.src='swimmers.png';
 let angle=0,target=0,vel=0,sw=0,sv=0,r=0,rv=0,time=0,last=0,fill=.75,drag=null,drops=[];
 const clamp=(v,l,h)=>min(h,max(l,v));
+let front=0,power=0,dir=0,drive=0,prev=0,memory=0,age=0,bounced=false,boost=0,impact=0;
+function surge(dt){
+ const speed=abs(vel),sign=-Math.sign(vel);
+ memory=max(0,memory-dt);
+ if(speed<.65)drive=0;
+ if(speed>1.25&&sign!==drive){
+  boost=prev===-sign&&memory>0?.30:0;
+  drive=prev=dir=sign;front=dir>0?.08:.92;power=boost+.04;age=0;bounced=false;
+ }
+ if(speed>1.25)memory=1.25;
+ if(!dir)return;
+ if(drive===dir&&age<.24&&!bounced)power=max(power,min(1,(speed-1.25)*.36+boost));
+ age+=dt;front+=dir*(1.65+.68*power)*dt;
+ if(front>=.98||front<=.02){
+  front=dir>0?.98:.02;
+  if(power>.22)impact=dir*power;
+  dir=-dir;bounced=true;
+ }
+ power*=Math.exp(-(bounced?2.4:.28)*dt);
+ if(power<.002)power=dir=0;
+}
+function pulse(u){
+ if(!power)return 0;
+ const g=x=>Math.exp(-100*x*x);
+ return .118*power*(.1772454-g(u-front)-g(u+front)-g(2-u-front));
+}
 function update(dt){
+ impact=0;
  time+=dt;
  if(!menu)target=.14*sin(time*.85);
  fill+=((menu?id('level').value/100:.77)-fill)*(1-Math.exp(-dt*3));
  for(let left=dt;left>0;left-=.008){
   let step=min(left,.008),e=target-angle,a=49*Math.atan2(sin(e),cos(e))-12*vel;
-  vel+=a*step; angle+=vel*step;
+  vel+=a*step; angle+=vel*step;surge(step);
   sv+=(1.15*vel+.066*a-32*sw-3.25*sv)*step;sw+=sv*step;
   rv+=(.045*abs(a)-84*r-4.6*rv)*step;r+=rv*step;
  }
- for(let d of drops){d.v+=dt*1.35;d.x+=d.dx*dt;d.y+=d.v*dt;d.life-=dt}
+ for(let d of drops){d.dx-=dt*2.45*sin(angle);d.v+=dt*2.45*cos(angle);d.x+=d.dx*dt;d.y+=d.v*dt;d.life-=dt}
  drops=drops.filter(d=>d.life>0);
 }
 function draw(c,w,h,live){
@@ -31,7 +58,7 @@ function draw(c,w,h,live){
  let X=interval(C,-S*edge,w),Y=interval(S,C*edge,h),lo=max(X[0],Y[0]),hi=min(X[1],Y[1]);
  const wave=x=>{
   let u=clamp((x-lo)/(hi-lo),0,1);
-  return edge+m*(-.065*Math.tanh(sw/.065)*sin(PI*(u-.5))-.023*Math.tanh(r/.023)*cos(2*PI*u)+.003*sin(2*PI*u-time*1.65)+.001*sin(4*PI*u+time*2.7));
+  return edge+m*(pulse(u)+.108*Math.tanh(sw/.108)+.033*Math.tanh(sv/.45)*(Math.exp(-14*(1-u))-Math.exp(-14*u))*sin(PI*(u-.5))-.023*Math.tanh(r/.023)*cos(2*PI*u)+.003*sin(2*PI*u-time*1.65)+.001*sin(4*PI*u+time*2.7));
  };
  const line=new Path2D();line.moveTo(-D,wave(-D));
  for(let i=0;i<=96;i++){let x=lo+(hi-lo)*i/96;line.lineTo(x,wave(x))}
@@ -57,11 +84,20 @@ function draw(c,w,h,live){
  c.restore();
  for(const [width,color] of [[.025,'#79fcff28'],[.009,'#91faff66'],[.003,'#dfffffd9']]){
  c.strokeStyle=color;c.lineWidth=width*m;c.stroke(line)}
- if(live&&abs(sv)>.21&&drops.length<20){
-  let x=(sv>0?hi:lo)/m-Math.sign(sv)*(.04+Math.random()*.09);
-  drops.push({x,y:wave(x*m)/m,v:-.20-Math.random()*.23,dx:-Math.sign(sv)*Math.random()*.24,life:.56})
+ if(live&&impact){
+  let E=abs(impact),rand=Math.random;
+  for(let i=0;i<6+Math.floor(32*E)&&drops.length<64;i++){
+   let offset=.055+rand()*.135,x=(impact>0?hi:lo)/m-Math.sign(impact)*offset*(hi-lo)/m,
+   y=wave(x*m)/m-.004,v=-.31-E*(.24+rand()*.59),dx=-impact*(.04+rand()*.65);
+   drops.push({x:C*x-S*y,y:S*x+C*y,dx:C*dx-S*v,v:S*dx+C*v,life:1.35,size:.002+rand()*.005})
+  }
  }
- c.fillStyle='#c0ffffcf';for(let d of drops)if(d.y*m<wave(d.x*m)){c.beginPath();c.arc(d.x*m,d.y*m,.004*m,0,PI*2);c.fill()}
+ for(let d of drops){
+  let x=(C*d.x+S*d.y)*m,y=(C*d.y-S*d.x)*m;
+  if(y>wave(x)+m*d.size){if(live)d.life=0;continue}
+  c.fillStyle='#85e1f5db';c.beginPath();c.arc(x,y,d.size*m,0,PI*2);c.fill();
+  c.fillStyle='#efffff';c.beginPath();c.arc(x-d.size*m*.32,y-d.size*m*.32,d.size*m*.38,0,PI*2);c.fill()
+ }
  c.restore()
 }
 function frame(ms){
