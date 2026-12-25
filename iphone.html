@@ -31,9 +31,13 @@ nav button[aria-pressed=true],#done{background:#91efd4;color:#03252e}
 .row strong{flex:1;font-size:14px;font-weight:620}
 .row button{font-size:21px;width:41px;height:41px;min-height:41px;padding:0;border-radius:50%;color:#a8fbe4}
 output{text-align:center;min-width:22px;font-weight:670;font-variant-numeric:tabular-nums}
-#scape{display:block;text-align:left;width:100%;padding:10px;background:#0b363f;color:#91efd4;border:1px solid #77dcc2}
-#scape canvas{display:block;width:100%;height:192px;object-fit:contain;margin-bottom:6px;background:#00323c;border-radius:9px}
-#scape small{display:block;font-size:13px;color:#b1d1d4;margin-top:4px}
+.seas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sea{position:relative;padding:0;overflow:hidden;text-align:left;border-radius:18px;border:2px solid #315465;background:#00232c;aspect-ratio:4/5}
+.sea img{display:block;width:100%;height:100%;object-fit:cover}
+.sea span{position:absolute;bottom:0;left:0;right:0;padding:35px 10px 10px;background:linear-gradient(transparent,#001b27ef 88%);font-size:14px;line-height:1.25}
+.sea small{display:block;font-size:12px;color:#c7e6ea;font-weight:500;margin-top:3px}
+.sea[aria-pressed=true]{border-color:#91efd4}
+.sea[aria-pressed=true]:after{content:'✓';position:absolute;right:8px;top:8px;width:25px;line-height:25px;border-radius:50%;background:#91efd4;color:#002a31;text-align:center}
 .actions{display:flex;gap:7px;margin:12px 0 8px}
 .actions button{flex:1;font-size:14px}
 #reset{background:transparent;color:#bfe1e4}
@@ -97,5 +101,5 @@ dialog::backdrop{background:#00131cc4;backdrop-filter:blur(10px)}
 <button id="original">Вернуть исходную окраску</button>
 <div class="actions"><button id="cancel">Отмена</button><button id="apply">Применить</button></div>
 </dialog>
-<script src="reef23.js"></script><script src="builder23.js"></script><script src="lagoon.js?v=23"></script>
+<script src="reef24.js"></script><script src="builder24.js"></script><script src="lagoon.js?v=24"></script>
 </body></html>

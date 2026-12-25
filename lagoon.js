@@ -94,15 +94,15 @@ function update(dt){
 function skylight(c,w,h,m){
  const H=min(.345*h,.78*w);
  c.save();
- c.globalAlpha=.84;
+ c.globalAlpha=.84*tank.light;
  c.drawImage(light,w*(-.073+.024*sin(time*.37)),-H*.022,w*1.15,H*(1.01+.021*sin(time*.69)));
- c.globalAlpha=.28+.075*sin(time*1.23);
+ c.globalAlpha=(.28+.075*sin(time*1.23))*tank.light;
  c.drawImage(light,w*(-.124-.039*sin(time*.30)),-H*.052,w*1.26,H*(1.08+.034*cos(time*.43)));
  c.globalAlpha=1;
  for(let i=0;i<50;i++){
   let f=(i*.618034+time*(.013+i%4*.002))%1,x=w*((i*.75487766+.047)%1)+m*.018*sin(i+time*.6),
     y=H*(1-f),s=m*(.0011+i%6*.0005),a=sin(PI*f)*(.53+.39*cos(i+time*1.8));
-  c.globalAlpha=a;c.fillStyle=i%4?'#d5fff8':'#fff4b2';
+  c.globalAlpha=a;c.fillStyle=tank.land===4?'#76eaff':i%4?'#d5fff8':'#fff4b2';
   c.beginPath();c.arc(x,y,s,0,2*PI);c.fill();
   if(i%4===0){c.globalAlpha=a*.16;c.beginPath();c.arc(x,y,s*3.6,0,2*PI);c.fill()}
  }
@@ -117,6 +117,7 @@ function travelTime(slot){
 }
 function drawModels(){
  if(gpu&&gpu.gl.isContextLost()){gpu=null;for(let p of poses)p.last=-1}
+ rig.updateSkin(gpu);
  if(gpu)gpu.draw(rig.meshes,tank.school,fishFrame);
 }
 function fishFrame(slot){
