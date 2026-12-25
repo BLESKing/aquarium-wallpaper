@@ -1,5 +1,5 @@
-const cacheName='aquarium-2.4-v1';
-const urls=['iphone.html','iphone.html?v=24','lagoon.js?v=24','reef24.js','builder24.js','sand.png','maldives.png','crete.png','redsea.png','phiphi.png','ornaments.png','reefdecor.png','veil.webp','moon.webp','reef21.bin','light.png','garden.png','swimmers.png','lagoon.webmanifest'].map(p=>new URL(p,self.location).href);
+const cacheName='aquarium-2.5-v1';
+const urls=['iphone.html','iphone.html?v=25','lagoon.js?v=25','reef25.js','builder25.js','sand.png','maldives.png','crete.png','redsea.png','phiphi.png','ornaments.png','reefdecor.png','veil.webp','moon.webp','reef21.bin','light.png','garden.png','swimmers.png','lagoon.webmanifest'].map(p=>new URL(p,self.location).href);
 self.oninstall=e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(urls.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting()));
 self.onfetch=e=>{
  if(e.request.method==='GET'&&urls.includes(e.request.url))

@@ -136,7 +136,7 @@ function fishFrame(slot){
    p.canvas.width=p.canvas.height=n;
    p.ctx=p.canvas.getContext('2d');
   }
-  const model=rig.render(i,n,yaw,beat,thrust,turn,time*(4.3+tempo)+i+copy);
+  const model=rig.render(i,n,yaw,beat,thrust,turn,time*(4.3+tempo)+i+copy,slot);
   p.ctx.clearRect(0,0,n,n);p.ctx.drawImage(model,0,0);
   p.last=time;p.version=tank.version;
  }
@@ -199,7 +199,7 @@ function draw(c,w,h,live){
   let t=travelTime(slot);
   let x=(l+u)/2+(u-l)*.48*sin(t),pitch=.14*cos(time*.9+i+copy)*Math.tanh(4.15*cos(t));
   c.save();c.translate(x,max(y,wave(x)+pad*.86));c.rotate(pitch);
-  if(jelly)tank.jelly(c,i,phase,size);
+  if(jelly)tank.jelly(c,i,copy,phase,size);
   else if(gpu){
    let n=gpu.size;
    c.drawImage(gpu.atlas,slot%4*n,Math.floor(slot/4)*n,n,n,-size/2,-size/2,size,size)

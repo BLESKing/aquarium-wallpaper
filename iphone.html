@@ -71,6 +71,19 @@ dialog::backdrop{background:#00131cc4;backdrop-filter:blur(10px)}
 #original{background:none;color:#91efd4;width:100%;margin-top:12px}
 #picker .actions{margin:4px 0}
 @media(max-width:360px){.row .thumb{width:35px}.row strong{font-size:13px}.row button.color{font-size:12px}.row{padding-right:4px}}
+#chooser{padding:16px;width:min(390px,94vw)}
+#kind{font-size:21px;font-weight:700}
+#copyHint{margin:5px 0 12px;color:#b6d9db}
+#copies{overflow-y:auto;max-height:calc(88dvh - 165px);overscroll-behavior:contain}
+.copy{background:#0c353f;border-radius:15px;display:flex;align-items:center;gap:6px;padding:7px 9px;margin-bottom:8px}
+.copy span{color:#bddbdf;min-width:29px;font-weight:650;font-size:14px}
+.copy canvas{width:56px;height:56px;cursor:pointer}
+.copy button{font-size:14px;flex:1;min-height:45px;padding:4px;background:#184b55}
+.copy .oneColor{color:#aaf3da;display:flex;align-items:center;justify-content:center;gap:6px}
+.oneColor i{width:17px;height:17px;border-radius:50%;border:1px solid #f5fffd;background:linear-gradient(125deg,#82fff5,#9ba6ff,#f58bb9,#ffe488)}
+.copy .form{flex:1.14;background:transparent;font-size:13px}
+#copiesDone{width:100%;background:#91efd4;color:#03252e;margin-top:8px}
+@media(max-width:360px){#chooser{padding:12px}.copy{padding:5px;gap:4px}.copy canvas{width:44px;height:46px}.copy button{font-size:13px}}
 </style>
 </head>
 <body>
@@ -94,6 +107,10 @@ dialog::backdrop{background:#00131cc4;backdrop-filter:blur(10px)}
 </details>
 <div id="tools" hidden><strong id="hint">Перетащи предмет пальцем</strong>
 <div class="actions"><button id="leave">Отмена</button><button id="places">Сброс мест</button><button id="keep">Готово</button></div></div>
+<dialog id="chooser" aria-labelledby="kind">
+<div id="kind"></div><p id="copyHint"></p>
+<div id="copies"></div><button id="copiesDone">Готово</button>
+</dialog>
 <dialog id="picker" aria-labelledby="what">
 <header><div><strong id="what"></strong><i id="chip"></i><span id="hex"></span></div><canvas id="sample" width="208" height="208"></canvas></header>
 <div id="sv" tabindex="0" aria-label="Насыщенность и яркость"><i id="dot"></i></div>
@@ -101,5 +118,5 @@ dialog::backdrop{background:#00131cc4;backdrop-filter:blur(10px)}
 <button id="original">Вернуть исходную окраску</button>
 <div class="actions"><button id="cancel">Отмена</button><button id="apply">Применить</button></div>
 </dialog>
-<script src="reef24.js"></script><script src="builder24.js"></script><script src="lagoon.js?v=24"></script>
+<script src="reef25.js"></script><script src="builder25.js"></script><script src="lagoon.js?v=25"></script>
 </body></html>
