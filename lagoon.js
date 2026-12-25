@@ -1,7 +1,7 @@
 'use strict';
 const cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),menu=document.querySelector('details'),
 id=x=>document.getElementById(x),light=new Image(),bg=new Image(),fish=new Image(),{sin,cos,PI,abs,min,max,sqrt}=Math;
-light.src='light.png';bg.src='garden.png';fish.src='swimmers.png';
+light.src='light.png';bg.src='laguna.png';fish.src='swimmers.png';
 let angle=0,target=0,vel=0,sw=0,sv=0,r=0,rv=0,time=0,last=0,fill=.75,drag=null,drops=[];
 const clamp=(v,l,h)=>min(h,max(l,v));
 // Same 96-cell shallow-water surface as Android. x grows to the right here.
@@ -110,42 +110,41 @@ function skylight(c,w,h,m){
 }
 // Steer continuously through the front view. Tail lags behind the head during turns.
 let rig,gpu;
-function travelTime(i){
- const rate=[.417,.48,.34,.59,.57,.52][i];
- return time*rate+[5.6,2.2,4,1.2,5.3,0][i]-.16*rate*cos(2.13*time+i*1.7);
+const rates=[.417,.48,.34,.59,.57,.52],poses=Array.from({length:12},()=>({last:-1,canvas:document.createElement('canvas')}));
+function travelTime(slot){
+ const {species:i,copy}=tank.school[slot],rate=rates[i]*(1+.046*(copy%5));
+ return time*rate+[5.6,2.2,4,1.2,5.3,0][i]+copy*2.4-.16*rate*cos(2.13*time+i*1.7+copy);
 }
 function drawModels(){
  if(gpu&&gpu.gl.isContextLost()){gpu=null;for(let p of poses)p.last=-1}
- if(gpu){
-  for(let i=0;i<6;i++)fishFrame(i,travelTime(i),[.417,.48,.34,.59,.57,.52][i]);
-  gpu.draw(rig.meshes);
- }
+ if(gpu)gpu.draw(rig.meshes,tank.school,fishFrame);
 }
-const poses=Array.from({length:6},()=>({last:-1,canvas:document.createElement('canvas')}));
-function fishFrame(i,travel,turnRate){
- const p=poses[i];
- if(gpu||time-p.last>=.029){
+function fishFrame(slot){
+ const {species:i,copy}=tank.school[slot],travel=travelTime(slot),turnRate=rates[i];
+ const p=poses[slot];
+ if(gpu||p.version!==tank.version||time-p.last>=.029){
   const yaw=1.20*Math.tanh(4.15*cos(travel));
   const turn=clamp(sin(travel)*turnRate*3.1*(1-(yaw/1.20)**2),-1,1);
   const tempo=[1.36,.89,.98,1.86,1.63,1.44][i];
-  const phase=2.13*time+i*1.7,stroke=.5+.5*sin(phase);
+  const phase=2.13*time+i*1.7+copy,stroke=.5+.5*sin(phase);
   const thrust=min(1.13,.32+.66*stroke*stroke+.54*abs(turn));
-  const beat=2*PI*tempo*(.96*time-.093*cos(phase))+1.7*i;
-  if(gpu){rig.pose(i,yaw,beat,thrust,turn,time*(4.3+tempo)+i);return}
-  const n=208;
+  const beat=2*PI*tempo*(.96*time-.093*cos(phase))+1.7*i+copy*2.4;
+  if(gpu){rig.pose(i,yaw,beat,thrust,turn,time*(4.3+tempo)+i+copy);return}
+  const n=tank.school.length>6?160:208;
   if(p.canvas.width!==n||p.canvas.height!==n){
    p.canvas.width=p.canvas.height=n;
    p.ctx=p.canvas.getContext('2d');
   }
-  const model=rig.render(i,n,yaw,beat,thrust,turn,time*(4.3+tempo)+i);
+  const model=rig.render(i,n,yaw,beat,thrust,turn,time*(4.3+tempo)+i+copy);
   p.ctx.clearRect(0,0,n,n);p.ctx.drawImage(model,0,0);
-  p.last=time;
+  p.last=time;p.version=tank.version;
  }
  return p.canvas;
 }
 function draw(c,w,h,live){
  const m=min(w,h),D=Math.hypot(w,h),k=max(w/bg.width,h/bg.height);
  c.drawImage(bg,(w-bg.width*k)/2,h-bg.height*k,bg.width*k,bg.height*k);
+ tank.paint(c,w,h);
  skylight(c,w,h,m);
  c.save();c.translate(w/2,h/2);c.rotate(angle);
  const C=cos(angle),S=sin(angle),A=abs(w*S),B=abs(h*C),a=max(A,B),b=min(A,B),f=min(fill,1-fill);
@@ -187,19 +186,20 @@ function draw(c,w,h,live){
  }
  drawModels();
  // Choose lanes inside the submerged part of the rotated screen.
- for(let i=0;i<6;i++){
-  let size=m*[.342,.447,.334,.255,.276,.325][i]*min(1,.36+fill*1.4),pad=size*.405,
-  bottom=(a+b)/2-pad*(abs(C)+abs(S)),p=[.15,.46,.78,.30,.62,.89][i]+.04*sin(time*.9+i),
+ const count=tank.school.length;
+ for(let slot=0;slot<count;slot++){
+  const {species:i,copy}=tank.school[slot];
+  let size=m*min(1,sqrt(6/count))*[.342,.447,.334,.255,.276,.325][i]*min(1,.36+fill*1.4),pad=size*.405,
+  bottom=(a+b)/2-pad*(abs(C)+abs(S)),p=(slot+.5)/count+min(.035,.31/count)*sin(time*.9+i+copy),
   y=edge+pad+(bottom-edge-pad)*p;
   let ix=interval(C,-S*y,w-2*pad),iy=interval(S,C*y,h-2*pad),l=max(ix[0],iy[0]),u=min(ix[1],iy[1]);
-  let rate=[.417,.48,.34,.59,.57,.52][i],phase=2.13*time+i*1.7;
-  let t=travelTime(i);
-  let x=(l+u)/2+(u-l)*.48*sin(t),pitch=.14*cos(time*.9+i)*Math.tanh(4.15*cos(t));
+  let t=travelTime(slot);
+  let x=(l+u)/2+(u-l)*.48*sin(t),pitch=.14*cos(time*.9+i+copy)*Math.tanh(4.15*cos(t));
   c.save();c.translate(x,max(y,wave(x)+pad*.86));c.rotate(pitch);
   if(gpu){
    let n=gpu.size;
-   c.drawImage(gpu.atlas,i%3*n,Math.floor(i/3)*n,n,n,-size/2,-size/2,size,size)
-  }else c.drawImage(fishFrame(i,t,rate),-size/2,-size/2,size,size);
+   c.drawImage(gpu.atlas,slot%4*n,Math.floor(slot/4)*n,n,n,-size/2,-size/2,size,size)
+  }else c.drawImage(fishFrame(slot),-size/2,-size/2,size,size);
   c.restore()
  }
  c.restore();
@@ -276,6 +276,6 @@ if(menu){
  };
  if('serviceWorker' in navigator) navigator.serviceWorker.register('./lagoon-sw.js').catch(()=>{});
 }
-Promise.all([fish.decode(),bg.decode(),light.decode(),fetch('reef21.bin').then(r=>{
+Promise.all([fish.decode(),bg.decode(),light.decode(),tank.art.decode(),fetch('reef21.bin').then(r=>{
  if(!r.ok)throw Error('mesh');return r.arrayBuffer();
-})]).then(([, , ,buffer])=>{rig=new ReefRig(buffer,fish);try{gpu=new ReefGPU(rig.meshes,fish)}catch{gpu=null}if(menu)id('save').disabled=false;requestAnimationFrame(frame)}).catch(()=>{if(menu)id('info').textContent='Не загрузились изображения. Обнови страницу.'});
+})]).then(([, , , ,buffer])=>{rig=new ReefRig(buffer,fish);try{gpu=new ReefGPU(rig.meshes,fish)}catch{gpu=null}if(menu)id('save').disabled=false;requestAnimationFrame(frame)}).catch(()=>{if(menu)id('info').textContent='Не загрузились изображения. Обнови страницу.'});
