@@ -8,11 +8,11 @@
 <meta name="theme-color" content="#032830">
 <link rel="manifest" href="lagoon.webmanifest">
 <style>
-*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,sans-serif;color:#f5fdfd;background:#032830}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;background:url(laguna.png) center bottom/cover}
+*{box-sizing:border-box}body{overflow:hidden;margin:0;font:15px/1.4 system-ui,sans-serif;color:#f5fdfd;background:#032830}
+body>canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;background:url(sand.png) center bottom/cover}
 details{--gap:max(12px,env(safe-area-inset-top));position:fixed;top:var(--gap);left:max(12px,env(safe-area-inset-left));max-width:calc(100vw - 24px);border-radius:25px}
 details[open]{width:372px;background:#031f2bf5;border:1px solid #b5fbef35;box-shadow:0 12px 44px #00141c66;overflow:hidden;backdrop-filter:blur(18px)}
-summary,button{font:inherit;cursor:pointer;border:none;color:inherit;touch-action:manipulation}
+summary,button{-webkit-tap-highlight-color:transparent;font:inherit;cursor:pointer;border:none;color:inherit;touch-action:manipulation}
 summary{background:#042733eb;border:1px solid #cff5ff50;border-radius:28px;padding:11px 16px;list-style:none;display:flex;gap:10px;align-items:center;font-weight:680}
 summary::-webkit-details-marker{display:none}
 summary svg{stroke:#95f1dc;fill:none;stroke-width:1.8;stroke-linecap:round}
@@ -28,13 +28,11 @@ nav button{background:none;flex:1;padding:4px 0;font-size:14px}
 nav button[aria-pressed=true],#done{background:#91efd4;color:#03252e}
 #total,p{font-size:13px;color:#bdd5db;margin:12px 2px}
 .row{display:flex;align-items:center;gap:5px;padding:5px 7px 5px 4px;border-radius:16px;margin:6px 0;background:#0c303b}
-.row .thumb{width:47px;height:47px;background:url(swimmers.png);background-size:300% 200%;flex:none}
-.row .orn{background-image:url(ornaments.png);background-size:200% 200%;transform:scale(.86)}
 .row strong{flex:1;font-size:14px;font-weight:620}
 .row button{font-size:21px;width:41px;height:41px;min-height:41px;padding:0;border-radius:50%;color:#a8fbe4}
 output{text-align:center;min-width:22px;font-weight:670;font-variant-numeric:tabular-nums}
 #scape{display:block;text-align:left;width:100%;padding:10px;background:#0b363f;color:#91efd4;border:1px solid #77dcc2}
-#scape img{display:block;width:100%;height:192px;object-fit:contain;margin-bottom:6px;background:#00323c;border-radius:9px}
+#scape canvas{display:block;width:100%;height:192px;object-fit:contain;margin-bottom:6px;background:#00323c;border-radius:9px}
 #scape small{display:block;font-size:13px;color:#b1d1d4;margin-top:4px}
 .actions{display:flex;gap:7px;margin:12px 0 8px}
 .actions button{flex:1;font-size:14px}
@@ -44,6 +42,31 @@ input{flex:1;min-width:0;accent-color:#91efd4}
 #info{margin:0 3px 9px;color:#bce1de;font-size:12px}
 aside{border-top:1px solid #ffffff20;padding-top:10px;margin-top:9px}
 @media(max-width:360px){.row .thumb{width:36px;height:36px}.row button{width:36px;min-height:36px;height:36px}.row strong{font-size:13px}.row{gap:3px}#inner{padding-inline:9px}}
+[hidden]{display:none!important}
+.row .thumb{width:49px;height:56px;flex:none}
+.row strong{min-width:0;line-height:1.22;padding-block:3px}
+button.color,.row button.color{display:flex;align-items:center;gap:7px;padding:4px 0 0;min-height:30px;height:30px;width:100%;background:none;color:#91efd4;font-size:13px;font-weight:620;text-align:left}
+.color i,#chip{display:inline-block;width:18px;height:18px;border-radius:50%;border:1px solid #ffffffd0;background:linear-gradient(125deg,#82fff5,#9ba6ff,#f58bb9,#ffe488)}
+#arrange,#apply,#keep{background:#91efd4;color:#03252e}
+#arrange{width:100%;margin-bottom:6px}
+#tools{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(96%,366px);text-align:center;padding:9px;border:1px solid #b5fbef35;border-radius:20px;background:#031f2bef;box-shadow:0 10px 30px #00232f4d;pointer-events:none}
+#tools .actions{margin:7px 0 0;pointer-events:auto}
+#tools button{padding-inline:5px}
+#tools button:nth-child(2){flex:1.15}
+#hint{font-size:14px;color:#cdfbf1}
+dialog{width:min(340px,94vw);border-radius:24px;border:1px solid #b5fbef42;color:inherit;background:#062933;padding:16px 20px;max-height:94dvh}
+dialog::backdrop{background:#00131cc4;backdrop-filter:blur(10px)}
+#picker header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#what{font-size:18px;margin-bottom:6px;display:block}
+#sample{width:88px;height:88px}
+#chip{vertical-align:middle;margin-right:8px}#hex{font:15px monospace;color:#d6eeef}
+#sv,#hue{touch-action:none;cursor:crosshair;position:relative;margin:0 auto;width:min(95%,38vh)}
+#sv{background-image:linear-gradient(transparent,#000),linear-gradient(to right,#fff,transparent);aspect-ratio:1;border-radius:9px}
+#hue{margin-top:22px;height:24px;border-radius:13px;background:linear-gradient(to right,red,#ff0,#0f0,cyan,blue,#f0f,red)}
+#tone,#dot{position:absolute;pointer-events:none;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border:3px solid white;border-radius:50%;box-shadow:0 1px 5px #0009,inset 0 0 2px #0005}
+#original{background:none;color:#91efd4;width:100%;margin-top:12px}
+#picker .actions{margin:4px 0}
+@media(max-width:360px){.row .thumb{width:35px}.row strong{font-size:13px}.row button.color{font-size:12px}.row{padding-right:4px}}
 </style>
 </head>
 <body>
@@ -53,6 +76,7 @@ aside{border-top:1px solid #ffffff20;padding-top:10px;margin-top:9px}
 <div id="inner">
 <nav aria-label="Настройки аквариума"><button>Рыбки</button><button>Декор</button><button>Пейзаж</button></nav>
 <div id="total" aria-live="polite"></div>
+<button id="arrange" hidden disabled>Расставить декор</button>
 <section id="rows"></section>
 <div class="actions"><button id="reset">Сбросить</button><button id="done">Готово</button></div>
 <div id="info" role="status">Изменения сохраняются на устройстве</div>
@@ -64,5 +88,14 @@ aside{border-top:1px solid #ffffff20;padding-top:10px;margin-top:9px}
 </aside>
 </div>
 </details>
-<script src="reef22.js"></script><script src="builder22.js"></script><script src="lagoon.js?v=22"></script>
+<div id="tools" hidden><strong id="hint">Перетащи предмет пальцем</strong>
+<div class="actions"><button id="leave">Отмена</button><button id="places">Сброс мест</button><button id="keep">Готово</button></div></div>
+<dialog id="picker" aria-labelledby="what">
+<header><div><strong id="what"></strong><i id="chip"></i><span id="hex"></span></div><canvas id="sample" width="208" height="208"></canvas></header>
+<div id="sv" tabindex="0" aria-label="Насыщенность и яркость"><i id="dot"></i></div>
+<div id="hue" tabindex="0" aria-label="Цветовой тон"><i id="tone"></i></div>
+<button id="original">Вернуть исходную окраску</button>
+<div class="actions"><button id="cancel">Отмена</button><button id="apply">Применить</button></div>
+</dialog>
+<script src="reef23.js"></script><script src="builder23.js"></script><script src="lagoon.js?v=23"></script>
 </body></html>
