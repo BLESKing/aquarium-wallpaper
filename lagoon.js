@@ -63,8 +63,239 @@ function sample(field,u){
  const x=clamp(u*N-.5,0,N-1),i=min(N-2,Math.floor(x));
  return field[i]+(x-i)*(field[i+1]-field[i]);
 }
+// Input and inertial wakes. Coordinates are measured from the centre of the glass.
+const touch=(()=>{
+ const fingers=new Map(),rings=[],particles=[];
+ let area=null,earliest=0,delta=0,tiltEnabled=false;
+ const u=(x,y)=>clamp((area.c*x+area.s*y-area.lo)/(area.hi-area.lo),0,1);
+ const depth=(x,y)=>area.c*y-area.s*x-area.edge-sample(surface,u(x,y));
+ const radius=r=>.015+r.age*(.57-.122*r.age);
+ function press(position,power,drift){
+  const width=clamp(.054/span,.026,.09),bias=clamp(drift*.57,-1,1);
+  let mean=0,meanV=0;
+  for(let i=0;i<N;i++){
+   const x=((i+.5)/N-position)/width,bell=Math.exp(-.5*x*x);
+   const dip=.056*power*bell*(x*x-1),kick=dip*7+bias*x*bell*power*1.1;
+   height[i]+=dip;velocity[i]+=kick;mean+=dip;meanV+=kick;
+   foam[i]=min(1,foam[i]+power*bell*.45);
+  }
+  for(let i=0;i<N;i++){height[i]-=mean/N;velocity[i]-=meanV/N}
+ }
+ function emit(type,x,y,vx,vy,r,life){
+  if(particles.length>=92)particles.shift();
+  particles.push({type,x,y,vx:area.c*vx-area.s*vy,vy:area.s*vx+area.c*vy,r,age:0,life,phase:Math.random()*2*PI});
+ }
+ function pulse(x,y,power,drift,deep,tap){
+  if(!tap&&time<earliest)return;
+  earliest=time+.038;
+  if(rings.length===12)rings.shift();
+  rings.push({x,y,power,age:0,phase:Math.random()*PI*2});
+  press(u(x,y),power*(.18+.82*Math.exp(-max(0,deep)*4.35)),drift);
+  if(deep<.11&&power>.36){
+   for(let j=0;j<Math.floor(13*power);j++){
+    const side=(Math.random()-.5)*1.05*power;
+    emit(2,x+area.s*(deep+.006),y-area.c*(deep+.006),side+.08*drift,-(.23+Math.random()*.52)*power,.002+.0045*Math.random(),.85);
+   }
+  }
+  for(let j=0;j<Math.floor(power*9);j++){
+   const d=.17*Math.random(),a=2*PI*Math.random();
+   emit(3,x,y,d*cos(a)+.032*drift,d*sin(a)-.045,.0027+Math.random()*.0075,.62+Math.random()*.74);
+  }
+ }
+ function strike(x,y,power,drift,tap){
+  const deep=depth(x,y);
+  if(deep<-.035){
+   if(!tap&&power<.32)return;
+   const a=area.lo+(.025+.95*u(x,y))*(area.hi-area.lo),fall=sqrt(max(.01,-deep)/2.2);
+   emit(1,x,y,clamp((a-area.c*x-area.s*y)/fall,-2,2),.11,.0105*power,1.3);
+  }else pulse(x,y,power,drift,deep,tap);
+ }
+ function clear(){
+  fingers.clear();rings.length=particles.length=0;earliest=0;area=null;
+  if(!tiltEnabled&&drag!==null)target=0;
+  drag=null;
+ }
+ function pointer(e,action){
+  if(tank.editing){clear();return tank.pointer(e,action)}
+  if(!area)return;
+  const box=cv.getBoundingClientRect(),m=min(box.width,box.height);
+  const x=(e.clientX-box.left-box.width/2)/m,y=(e.clientY-box.top-box.height/2)/m;
+  if(action==='down'){
+   if(fingers.size>=4)return;
+   if(menu)menu.open=false;
+   fingers.set(e.pointerId,{x,y,fromX:x,fromY:y,quiet:0,delay:.065});
+   if(menu&&fingers.size===1&&!tiltEnabled)drag=e.clientX;
+   strike(x,y,1,0,true);return;
+  }
+  const f=fingers.get(e.pointerId);if(!f)return;
+  if(action==='up'){
+   fingers.delete(e.pointerId);
+   if(!fingers.size&&drag!==null){drag=null;if(!tiltEnabled)target=0}
+   return;
+  }
+  f.x=x;f.y=y;
+  const dx=x-f.fromX,dy=y-f.fromY,d=Math.hypot(dx,dy);
+  if(f.delay<=0&&d>.039){
+   const elapsed=max(.022,.064-f.delay),speed=d/elapsed;
+   if(speed>.68)f.quiet=0;
+   strike(x,y,clamp(.18+.17*speed,.2,.7),(area.c*dx+area.s*dy)/elapsed,false);
+   f.fromX=x;f.fromY=y;f.delay=.064;
+  }
+  if(drag!==null&&fingers.size===1&&!tiltEnabled){
+   const sweep=(e.clientX-drag)/box.width;
+   target=Math.sign(sweep)*clamp((abs(sweep)-.10)*2.8,0,1.45);
+  }
+ }
+ function step(dt){
+  delta=dt;
+  if(tank.editing){clear();return}
+  if(!area)return;
+  for(let r of rings)r.age+=dt;
+  while(rings.length&&rings[0].age>=1.13)rings.shift();
+  for(let f of fingers.values()){
+   f.quiet+=dt;f.delay-=dt;
+   if(f.delay<-.56&&depth(f.x,f.y)>0){
+    pulse(f.x,f.y,.27,0,depth(f.x,f.y),false);f.delay=0;
+   }
+  }
+  const {c,s,w,h}=area;
+  for(let j=particles.length-1;j>=0;j--){
+   const p=particles[j];if(!p)continue;
+   p.age+=dt;
+   if(p.age>=p.life){particles.splice(j,1);continue}
+   const a=p.type===1?4.4:p.type===2?2.55:-.31;
+   if(p.type===3){
+    const wobble=.11*cos(p.phase+p.age*10);
+    p.vx+=dt*(wobble*c-1.65*p.vx);p.vy+=dt*(wobble*s-1.65*p.vy);
+   }
+   p.vx-=s*a*dt;p.vy+=c*a*dt;
+   p.x=clamp(p.x+p.vx*dt,-w,w);p.y=clamp(p.y+p.vy*dt,-h,h);
+   let deep=depth(p.x,p.y);
+   if(p.type===3){
+    if(deep<p.r){particles.splice(j,1);land(u(p.x,p.y),.047)}
+   }else if(deep>=0&&c*p.vy-s*p.vx>0){
+    particles.splice(j,1);
+    if(p.type===1)pulse(p.x,p.y,clamp(p.r/.0105,.4,1),0,deep,true);
+    else land(u(p.x,p.y),p.r*76);
+   }
+  }
+ }
+ function steer(f,x,y,t,jelly,live,size){
+  let b=f.motion;
+  if(!live)return b;
+  if(!b){
+   if(!rings.length&&!fingers.size)return;
+   b=f.motion={x:0,y:0,vx:0,vy:0,alarm:0,beat:0,face:0,turn:0,weight:0};
+  }
+  const X=x+b.x,Y=y+b.y,phase=f.species*1.7+f.copy*2.39996;
+  let ax=0,ay=0,flight=0,curious=0,seekX=0,seekY=0;
+  for(let r of rings){
+   if(r.power<.31||r.age>.78)continue;
+   let dx=X-r.x,dy=Y-r.y,d=Math.hypot(dx,dy);
+   const lag=r.age-max(0,d-.06)*.65;
+   if(d>=.55||lag<0||lag>.46)continue;
+   const q=r.power*(1-d/.55)*(1-lag/.46);
+   if(d<.03){dx=.03*cos(phase);dy=.03*sin(phase);d=.03}
+   ax+=q*dx/d;ay+=q*dy/d;flight=max(flight,q);
+  }
+  if(!jelly)for(let a of fingers.values()){
+   if(a.quiet<.42||depth(a.x,a.y)<-.02)continue;
+   const dx=a.x-X,dy=a.y-Y,d=Math.hypot(dx,dy);
+   let q=clamp((a.quiet-.42)*2.5,0,1)*clamp((1.05-d)*2.8,0,1);
+   if(q<=curious)continue;
+   curious=q;
+   const orbit=phase+.38*sin(time*1.4+phase);
+   seekX=q*clamp((dx+.255*cos(orbit))*1.6,-.55,.55);
+   seekY=q*clamp((dy+.205*sin(orbit))*1.6,-.50,.50);
+  }
+  if(curious>.01){
+   for(const other of tank.school)if(other!==f&&other.size){
+    const dx=X-other.x,dy=Y-other.y,d=max(.001,Math.hypot(dx,dy)),space=(size+other.size)*.45;
+    if(d<space){
+     const push=.78*(1-d/space)*curious/d;
+     seekX+=push*dx;seekY+=push*dy;
+    }
+   }
+   ax+=clamp(seekX,-.62,.62);ay+=clamp(seekY,-.54,.54);
+  }
+  const dt=delta,k=jelly?.33:1;
+  b.alarm=max(flight*k,b.alarm*Math.exp(-dt*3.6));
+  const chase=curious*clamp(1-b.alarm,0,1),spring=1.8*(1-chase);
+  const gain=1-Math.exp(-dt*(3+14*b.alarm+2*chase));
+  const cruise=cos(t)*.48*(rates[f.species]||0);
+  b.vx+=(k*clamp(ax,-1,1)*.92-b.x*spring-b.vx-area.c*chase*cruise)*gain;
+  b.vy+=(k*clamp(ay,-1,1)*.72-b.y*spring-b.vy-area.s*chase*cruise)*gain;
+  b.x+=dt*b.vx;b.y+=dt*b.vy;
+  const vx=area.c*b.vx+area.s*b.vy;
+  const want=1.2*Math.tanh(6*(cruise+vx));
+  const old=b.face;
+  b.face+=(want-b.face)*(1-Math.exp(-dt*9));
+  b.turn=clamp((old-b.face)/max(.001,dt)*.20,-1,1);
+  b.weight+=(clamp(4.5*Math.hypot(b.vx,b.vy)+2*b.alarm+chase,0,1)-b.weight)*(1-Math.exp(-dt*12));
+  b.beat+=dt*b.alarm*(jelly?2:8);
+  return b;
+ }
+ function project(c,s,edge,lo,hi,w,h,m){
+  area={c,s,edge:edge/m,lo:lo/m,hi:hi/m,w:w*.5/m,h:h*.5/m};
+ }
+ function glints(c,w,h,m){
+  if(!rings.length&&!particles.length)return;
+  c.save();c.rotate(-angle);c.lineCap='round';
+  for(const ring of rings){
+   const fade=ring.power*(1-ring.age/1.13)**2;
+   if(fade<.014)continue;
+   const x=m*ring.x,y=m*ring.y,R=m*radius(ring);
+   if(fade>.23&&R>m*.036&&c.canvas){
+    // Refract the background and swimmers only across a thin moving crest.
+    c.save();c.translate(x,y);c.beginPath();c.arc(0,0,R+m*.013,0,2*PI);
+    c.arc(0,0,R-m*.017,0,2*PI,true);c.clip('evenodd');
+    const k=1+min(.11,m*.015*fade/R),l=R+.04*m;
+    c.drawImage(c.canvas,w/2+x-l,h/2+y-l,2*l,2*l,-l*k,-l*k,2*l*k,2*l*k);c.restore();
+   }
+   for(let n=0;n<3;n++){
+    const r=R-m*n*(.024+.023*ring.age);
+    if(r<m*.005)break;
+    const a=fade*[1,.6,.3][n],path=new Path2D();
+    for(let j=0;j<=72;j++){
+     const t=j*PI/36,z=r*(1+.015*sin(3*t+ring.phase+ring.age*5)+.007*sin(7*t-ring.age*7));
+     const px=x+z*cos(t),py=y+z*sin(t);
+     if(j===0)path.moveTo(px,py);else path.lineTo(px,py);
+    }
+    path.closePath();
+    c.save();c.translate(0,m*.0048);c.lineWidth=.010*m;c.strokeStyle='#002f50';c.globalAlpha=.34*a;c.stroke(path);c.restore();
+    c.strokeStyle='#84faff';c.globalAlpha=.14*a;c.lineWidth=.018*m;c.stroke(path);
+    c.strokeStyle='#bffff8';c.globalAlpha=.67*a;c.lineWidth=max(.7,.0036*m);c.stroke(path);
+    c.strokeStyle='#f6ffff';c.globalAlpha=.88*a;c.lineWidth=max(1,.0032*m);
+    const arc=3.53+ring.phase*.12+ring.age*.37;
+    c.beginPath();c.arc(x,y,r,arc,arc+.92);c.stroke();
+    c.beginPath();c.arc(x,y,r,arc-2.98,arc-2.54);c.stroke();
+   }
+   c.globalAlpha=1;
+  }
+  for(const d of particles)if(d.type===3){
+   const r=m*d.r*min(1,(d.life-d.age)*4),x=d.x*m,y=d.y*m;
+   c.strokeStyle='#baffffa0';c.lineWidth=max(.75,r*.16);c.beginPath();c.arc(x,y,r,0,PI*2);c.stroke();
+   c.fillStyle='#f1ffffdf';c.beginPath();c.arc(x-r*.32,y-r*.46,r*.25,0,2*PI);c.fill();
+  }
+  c.restore();
+ }
+ function rain(c,m){
+  if(!particles.length)return;
+  c.save();c.rotate(-angle);
+  for(const d of particles)if(d.type!==3){
+   let r=m*d.r,h=r*(1+min(1.1,Math.hypot(d.vx,d.vy)*.62));
+   c.save();c.translate(m*d.x,m*d.y);c.rotate(Math.atan2(-d.vx,d.vy));
+   c.fillStyle='#83f9ff40';c.beginPath();c.ellipse(0,0,r*1.45,h*1.28,0,0,2*PI);c.fill();
+   c.fillStyle='#73d4efd5';c.beginPath();c.ellipse(0,0,r,h,0,0,2*PI);c.fill();
+   c.fillStyle='#f6ffff';c.beginPath();c.arc(-r*.3,-h*.32,r*.39,0,2*PI);c.fill();c.restore();
+  }
+  c.restore();
+ }
+ return {rings,particles,fingers,pointer,project,step,steer,glints,rain,clear,tilt(){tiltEnabled=true;drag=null}};
+})();
+
 function update(dt){
- impact=0;time+=dt;
+ impact=0;time+=dt;touch.step(dt);
  if(!menu){
   // Give the site preview one slow lean and a quick reversal; never steer the live wallpaper.
   let t=time%12;
@@ -124,12 +355,14 @@ function fishFrame(slot){
  const {species:i,copy}=tank.school[slot],travel=travelTime(slot),turnRate=rates[i];
  const p=poses[slot];
  if(gpu||p.version!==tank.version||time-p.last>=.029){
-  const yaw=1.20*Math.tanh(4.15*cos(travel));
-  const turn=clamp(sin(travel)*turnRate*3.1*(1-(yaw/1.20)**2),-1,1);
+  const impulse=tank.school[slot].motion;
+  const coast=1.20*Math.tanh(4.15*cos(travel));
+  const yaw=impulse?coast+(impulse.face-coast)*impulse.weight:coast;
+  const turn=clamp(sin(travel)*turnRate*3.1*(1-(yaw/1.20)**2)+(impulse?impulse.turn*impulse.weight:0),-1,1);
   const tempo=[1.36,.89,.98,1.86,1.63,1.44][i];
   const phase=2.13*time+i*1.7+copy,stroke=.5+.5*sin(phase);
-  const thrust=min(1.13,.32+.66*stroke*stroke+.54*abs(turn));
-  const beat=2*PI*tempo*(.96*time-.093*cos(phase))+1.7*i+copy*2.4;
+  const thrust=min(1.2,.32+.66*stroke*stroke+.54*abs(turn)+.65*(impulse?.alarm||0));
+  const beat=2*PI*tempo*(.96*time-.093*cos(phase))+1.7*i+copy*2.4+(impulse?.beat||0);
   if(gpu){rig.pose(i,yaw,beat,thrust,turn,time*(4.3+tempo)+i+copy);return}
   const n=tank.school.length>6?160:208;
   if(p.canvas.width!==n||p.canvas.height!==n){
@@ -173,6 +406,7 @@ function draw(c,w,h,live){
    edge-=clamp(error/count,-.08*m,.08*m);
   }
  }
+ if(live)touch.project(C,S,edge,lo,hi,w,h,m);
  const wave=x=>edge+offset(x);
  const line=new Path2D();line.moveTo(-D,wave(-D));
  for(let i=0;i<=96;i++){let x=lo+(hi-lo)*i/96;line.lineTo(x,wave(x))}
@@ -185,9 +419,8 @@ function draw(c,w,h,live){
   let y=D*.6-((time*.046+i*.618)%1)*D,x=sin(i*41)*D*.48+sin(time+i)*m*.014;
   c.strokeStyle='#b6ffff70';c.lineWidth=m*.0015;c.beginPath();c.arc(x,y,m*(.003+i%5*.0017),0,PI*2);c.stroke()
  }
- drawModels();
  // Choose lanes inside the submerged part of the rotated screen.
- const count=tank.school.length;
+ const count=tank.school.length,layout=[];
  for(let slot=0;slot<count;slot++){
   const {species:i,copy}=tank.school[slot];
   const jelly=i>=9,phase=time*2*PI*(i===9?.55:.74)+i*1.7+copy*2.4;
@@ -198,7 +431,35 @@ function draw(c,w,h,live){
   let ix=interval(C,-S*y,w-2*pad),iy=interval(S,C*y,h-2*pad),l=max(ix[0],iy[0]),u=min(ix[1],iy[1]);
   let t=travelTime(slot);
   let x=(l+u)/2+(u-l)*.48*sin(t),pitch=.14*cos(time*.9+i+copy)*Math.tanh(4.15*cos(t));
-  c.save();c.translate(x,max(y,wave(x)+pad*.86));c.rotate(pitch);
+  y=max(y,wave(x)+pad*.86);
+  const fx=(x*C-y*S)/m,fy=(x*S+y*C)/m;
+  const response=touch.steer(tank.school[slot],fx,fy,t,jelly,live,size/m);
+  if(response){
+   let px=clamp((fx+response.x)*m,-w*.5+pad,w*.5-pad);
+   let py=clamp((fy+response.y)*m,-h*.5+pad,h*.5-pad);
+   x=px*C+py*S;y=py*C-px*S;
+   const vx=interval(-S,x*C,w-2*pad),vy=interval(C,x*S,h-2*pad);
+   const nearest=max(vx[0],vy[0],wave(x)+pad*.86),farthest=min(vx[1],vy[1]);
+   if(nearest<=farthest)y=clamp(y,nearest,farthest);
+   else{
+    // Move along the surface until the entire body fits inside the wet area.
+    y=clamp(y,edge+pad,bottom);
+    const a=interval(C,-S*y,w-2*pad),b=interval(S,C*y,h-2*pad);
+    x=clamp(x,max(a[0],b[0]),min(a[1],b[1]));y=max(y,wave(x)+pad*.86);
+   }
+   if(live){response.x=(x*C-y*S)/m-fx;response.y=(x*S+y*C)/m-fy}
+   pitch+=clamp((response.vy*C-response.vx*S)*.88,-.42,.42)*(jelly?.38:Math.tanh(response.face*2));
+  }
+  if(live){
+   const swimmer=tank.school[slot];
+   swimmer.x=(x*C-y*S)/m;swimmer.y=(x*S+y*C)/m;swimmer.size=size/m;
+  }
+  layout.push({x,y,pitch,size,i,copy,jelly,phase:phase+(response?.beat||0)});
+ }
+ drawModels();
+ for(let slot=0;slot<count;slot++){
+  const {x,y,pitch,size,i,copy,jelly,phase}=layout[slot];
+  c.save();c.translate(x,y);c.rotate(pitch);
   if(jelly)tank.jelly(c,i,copy,phase,size);
   else if(gpu){
    let n=gpu.size;
@@ -206,6 +467,7 @@ function draw(c,w,h,live){
   }else c.drawImage(fishFrame(slot),-size/2,-size/2,size,size);
   c.restore()
  }
+ touch.glints(c,w,h,m);
  c.restore();
  for(const [width,color] of [[.025,'#79fcff28'],[.009,'#91faff66'],[.003,'#dfffffd9']]){
  c.strokeStyle=color;c.lineWidth=width*m;c.stroke(line)}
@@ -245,6 +507,7 @@ function draw(c,w,h,live){
   c.fillStyle='#85e1f5db';c.beginPath();c.ellipse(x,y,d.size*m,d.size*m*(1+.42*abs(C*d.v-S*d.dx)),Math.atan2(-C*d.dx-S*d.v,C*d.v-S*d.dx),0,PI*2);c.fill();
   c.fillStyle='#efffff';c.beginPath();c.arc(x-d.size*m*.32,y-d.size*m*.32,d.size*m*.38,0,PI*2);c.fill()
  }
+ touch.rain(c,m);
  c.restore()
 }
 function frame(ms){
@@ -255,10 +518,19 @@ function frame(ms){
  update(dt);draw(ctx,w,h,true)}
  requestAnimationFrame(frame)
 }
+cv.onpointerdown=e=>{
+ if(e.button!==0)return;
+ cv.setPointerCapture(e.pointerId);touch.pointer(e,'down');
+};
+cv.onpointermove=e=>{if(cv.hasPointerCapture(e.pointerId))touch.pointer(e,'move')};
+cv.onpointerup=cv.onpointercancel=e=>touch.pointer(e,'up');
+cv.onlostpointercapture=e=>{if(touch.fingers.has(e.pointerId))touch.pointer(e,'up')};
+if(typeof window!=='undefined'){
+ window.addEventListener('blur',touch.clear);
+ window.addEventListener('resize',touch.clear);
+ document.addEventListener('visibilitychange',touch.clear);
+}
 if(menu){
- cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);if(tank.editing)return tank.pointer(e,'down');menu.open=false;drag=e.clientX};
- cv.onpointermove=e=>{if(tank.editing)return tank.pointer(e,'move');if(drag!==null){target=clamp((e.clientX-drag)/cv.clientWidth*3,-1.45,1.45)}};
- cv.onpointercancel=cv.onpointerup=e=>{if(tank.editing)return tank.pointer(e,'up');drag=null;target=0};
  id('tilt').onclick=async()=>{
   try{
    if(!window.DeviceMotionEvent)throw Error();
@@ -266,7 +538,7 @@ if(menu){
    let seen=false;
    window.ondevicemotion=e=>{
     let g=e.accelerationIncludingGravity;if(!g||drag!==null||Math.hypot(g.x,g.y)<1.5)return;
-    seen=true;let orientation=screen.orientation?.angle??window.orientation??0;
+    seen=true;touch.tilt();let orientation=screen.orientation?.angle??window.orientation??0;
     target=Math.atan2(-g.x,-g.y)+orientation*PI/180;
    };
    menu.open=false;id('tilt').textContent='Наклон включён';

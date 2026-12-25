@@ -87,7 +87,7 @@ dialog::backdrop{background:#00131cc4;backdrop-filter:blur(10px)}
 </style>
 </head>
 <body>
-<canvas aria-label="Аквариум. Проведи пальцем по воде"></canvas>
+<canvas aria-label="Аквариум. Нажми для всплеска или удерживай, чтобы подозвать рыбок"></canvas>
 <details open>
 <summary><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4m6 0h10M2 17h10m6 0h4"/><circle cx="9" cy="6" r="3"/><circle cx="15" cy="17" r="3"/></svg>Конструктор</summary>
 <div id="inner">
@@ -100,7 +100,7 @@ dialog::backdrop{background:#00131cc4;backdrop-filter:blur(10px)}
 <aside>
 <label>Уровень воды<input type="range" id="level" min="20" max="94" value="75"></label>
 <div class="actions"><button id="tilt">Включить наклон</button><button id="save" disabled>Скачать PNG</button></div>
-<p>Проведи пальцем по воде или включи наклон. На iPhone анимация работает внутри приложения. Для обоев можно сохранить кадр.</p>
+<p>Коснись воды, чтобы разогнать рыбок. Задержи палец, и они подплывут. Проведи по воде, чтобы оставить след, или включи наклон. На iPhone анимация работает внутри приложения. Для обоев можно сохранить кадр.</p>
 <p>В Safari нажми «Поделиться» → «На экран Домой» → «Добавить».</p>
 </aside>
 </div>
@@ -118,5 +118,5 @@ dialog::backdrop{background:#00131cc4;backdrop-filter:blur(10px)}
 <button id="original">Вернуть исходную окраску</button>
 <div class="actions"><button id="cancel">Отмена</button><button id="apply">Применить</button></div>
 </dialog>
-<script src="reef25.js"></script><script src="builder25.js"></script><script src="lagoon.js?v=25"></script>
+<script src="reef25.js"></script><script src="builder25.js"></script><script src="lagoon.js?v=26"></script>
 </body></html>
